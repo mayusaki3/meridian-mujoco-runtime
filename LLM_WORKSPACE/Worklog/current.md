@@ -377,7 +377,7 @@ DD番号は検討項目の識別子であり、仕様決定ではない。既存
 | --- | --- | --- | --- |
 | robot | name、1個以上のlink | version=1.0。通常Importは単一ツリー、承認済み分割は別処理 | model.cpp、README |
 | link | name | inertialは任意、visual・collisionは複数可 | link.cpp |
-| inertial | 存在時はmassとinertia、mass@value、inertia@ixx/ixy/ixz/iyy/iyz/izz | origin省略時は単位変換。質量・慣性の欠落をゼロ補完しない | link.cpp、既決定 |
+| inertial | 存在時はmassとinertia、mass@value、inertia@ixx/ixy/ixz/iyy/iyz/izz | origin省略時は恒等変換。質量・慣性の欠落をゼロ補完しない | link.cpp、既決定 |
 | origin | xyzは3成分、姿勢はrpyまたは1.1以降quat_xyzw | 位置(0,0,0)、姿勢は恒等。1.1以降rpyとquat_xyzw同時指定不可。1.0のquat_xyzwは警告・無視 | pose.cpp、README |
 | visual / collision | geometryと1形状 | name・origin任意。visualのmaterial任意 | link.cpp、提案XSD |
 | box / sphere / cylinder | size / radius / radius・length | 形状寸法に既定値を適用しない。1.0・1.1ゼロ警告、1.2ゼロエラー | link.cpp、DD-02-12 |

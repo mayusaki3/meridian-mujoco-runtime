@@ -362,8 +362,15 @@ DD番号は検討項目の識別子であり、仕様決定ではない。既存
 - 無視した属性・要素は原文・共通XML構造に保持し、宣言された仕様バージョンを自動変更しない。既存のSourceDocument保持・RobotDefinition生成条件を維持する。
 - 参照元: https://github.com/ros/urdfdom/tree/rolling/urdf_parser/src （pose.cpp、link.cpp、joint.cpp、model.cpp。DD-02-12の参照blob）。実動作比較は未実施。資料20〜22への反映待ち。
 
+### DD-02-14 URDF標準モデルの対象範囲調査（未確定）
+
+- DD-02-12で参照したurdfdom rollingの4つのパーサーソースのblobが前回と一致することを再確認した。追加参照: https://github.com/ros/urdfdom/blob/rolling/xsd/urdf.xsd （blob e3c5ac2bfe4cdae893081b20a42fbc1cc77f791c）。XSD冒頭では仕様1.2向けの提案スキーマと明記し、transmissionをPR2拡張と位置付けている。
+- 先行整理したcore構造: robot（name・version）、link（name、inertial、visual、collision）、origin（xyz、rpy、1.1以降quat_xyzw）、geometry（box、sphere、cylinder、mesh、1.1以降capsule）、material（name、color、texture）、joint（name、type、parent、child、origin、axis、limit、dynamics、safety_controller、calibration、mimic）。属性・多重度・省略値は版別一覧で具体化する。
+- urdfdomのREADMEはtransmissionにも言及するが、model.cppのparseURDFはmaterial、link、jointを解析対象とし、transmissionを形式固有モデルに構造化していない。XSDのPR2拡張扱いを踏まえ、初版でtransmissionを構造化するか、独自拡張と同様にSourceDocumentで保持するかを確認する。
+- 追加注意: model.cppではparseLinkの戻り値を直接判定していない箇所がある。DD-02-12・13の形状解析単位の失敗と、urdfdomの文書全体の成功・失敗を同一視しない。Meridianの確定済み意味検証規則を維持し、標準実装の全体結果は実動作比較で確認する。
+
 ## 次工程
-- URDF 1.0〜1.2の要素・属性・必須条件・既定値を参照元とともに整理する。DD-02の統合設計に向け、確定済み基本方針を維持し、未確定事項は利用者確認のうえ決定する。
+- DD-02-14のtransmission対象範囲を利用者に確認し、URDF 1.0〜1.2の要素・属性・必須条件・既定値を参照元とともに整理する。DD-02の統合設計に向け、確定済み基本方針を維持し、未確定事項は利用者確認のうえ決定する。
 - DD-02〜DD-06を依存関係に沿って詳細化する。資料20〜22へ確定事項・対応する具体的テスト仕様を反映する。
 - 設計・テスト仕様の確定後にテスト作成、実装へ進む。
 - 工程進捗、決定事項、検証結果に応じて本Worklogを更新する。

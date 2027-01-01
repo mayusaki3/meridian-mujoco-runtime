@@ -369,8 +369,46 @@ DD番号は検討項目の識別子であり、仕様決定ではない。既存
 - urdfdomのREADMEはtransmissionにも言及するが、model.cppのparseURDFはmaterial、link、jointを解析対象とし、transmissionを形式固有モデルに構造化していない。XSDのPR2拡張扱いを踏まえ、B案（2027-01-02利用者合意）で初版のtransmissionはSourceDocumentで非破壊保持し、構造化・意味検証は後続工程とする。Actuatorとの関連付けを含む具体設計は対象拡張時に検討する。資料20〜22への反映待ち。
 - 追加注意: model.cppではparseLinkの戻り値を直接判定していない箇所がある。DD-02-12・13の形状解析単位の失敗と、urdfdomの文書全体の成功・失敗を同一視しない。Meridianの確定済み意味検証規則を維持し、標準実装の全体結果は実動作比較で確認する。
 
+### DD-02-15 URDF 1.0〜1.2 要素・属性・必須条件・既定値一覧（初稿・確認中）
+
+下表はDD-02-12・14のREADME、パーサー、提案XSDおよび確定済み方針の静的照合結果である。既決定の規則以外は初稿であり、実動作比較・資料20〜22への反映は未実施。省略時に要素を捏造せず、値・由来を形式固有モデルに保持する。
+
+| 対象 | 必須情報・条件（共通、版差があるものは注記） | 省略時・補足 | 参照 |
+| --- | --- | --- | --- |
+| robot | name、1個以上のlink | version=1.0。通常Importは単一ツリー、承認済み分割は別処理 | model.cpp、README |
+| link | name | inertialは任意、visual・collisionは複数可 | link.cpp |
+| inertial | 存在時はmassとinertia、mass@value、inertia@ixx/ixy/ixz/iyy/iyz/izz | origin省略時は単位変換。質量・慣性の欠落をゼロ補完しない | link.cpp、既決定 |
+| origin | xyzは3成分、姿勢はrpyまたは1.1以降quat_xyzw | 位置(0,0,0)、姿勢は恒等。1.1以降rpyとquat_xyzw同時指定不可。1.0のquat_xyzwは警告・無視 | pose.cpp、README |
+| visual / collision | geometryと1形状 | name・origin任意。visualのmaterial任意 | link.cpp、提案XSD |
+| box / sphere / cylinder | size / radius / radius・length | 形状寸法に既定値を適用しない。1.0・1.1ゼロ警告、1.2ゼロエラー | link.cpp、DD-02-12 |
+| capsule | radius・length、1.1以降 | 1.0では形状解析失敗。lengthは円柱部の長さ。ゼロの扱いはDD-02-12 | link.cpp、README |
+| mesh | filename | scale=(1,1,1)。負値・ゼロは既決定の規則による | link.cpp、既決定 |
+| material | name、グローバル定義は色またはテクスチャを持つことが意図される | visual内のnameのみは参照。color@rgba・texture@filename、欠落・参照不成立時の詳細は要確認 | model.cpp、link.cpp、提案XSD |
+| joint | name、type、parent@link、child@link、参照整合 | typeはrevolute/continuous/prismatic/fixed/floating/planar。origin省略時は恒等 | joint.cpp、提案XSD |
+| axis | 対象jointでxyzは3成分 | axis要素省略時は(1,0,0)。axis要素のみ存在しxyzなしは要確認。fixed/floatingは適用外 | joint.cpp、提案XSD |
+| limit | revolute/prismaticは要素必須。その他jointは任意 | 要素省略と属性省略を区別。版別属性規則は下表 | joint.cpp |
+| dynamics | 存在時のdamping/friction | 個別省略は0。両属性省略時の扱いは要確認 | joint.cpp、提案XSD |
+| safety_controller | 存在時k_velocity | soft_lower_limit・soft_upper_limit・k_positionは各0 | joint.cpp、提案XSD |
+| calibration | rising/fallingは任意 | 値がない場合は未指定を保持。reference_positionは提案XSDとheaderに存在するがparseJointCalibrationは読み込まないため要確認 | joint.cpp、joint.hpp、提案XSD |
+| mimic | joint | multiplier=1、offset=0。参照先等の意味検証は既決定 | joint.cpp |
+| transmission | 初版では構造化対象外 | SourceDocumentに保持（DD-02-14） | DD-02-14 |
+
+limit要素が存在する場合の属性規則:
+
+| 属性 | 1.0・1.1 | 1.2 |
+| --- | --- | --- |
+| lower / upper | 省略時はそれぞれ0 | revolute/prismatic必須、その他はそれぞれ下限なし・上限なし |
+| effort / velocity | 必須 | 省略時は制限なし |
+| acceleration / jerk | 記載時は警告し解釈しない | 省略時は制限なし |
+| deceleration | 記載時は警告し解釈しない | 省略時は適用後accelerationの値（acceleration省略なら制限なし） |
+
+- 制限なしはDD-02-04-2の専用型で表現し、入力の非有限数値・適用外を混同しない。負値・上下限逆転・ゼロ値等は既決定のMeridian規則と照合する。
+- 追加参照: https://github.com/ros/urdfdom_headers/tree/rolling/include/urdf_model （joint.hpp blob 9810b527dff1672a1a30686d8eaeae76430ba2be、pose.hpp blob 705d6f11880f4d36ec75009f9965e8c97ec17b2a、link.hpp blob dcf3b4cb3817276325969d28e7dafc917cfdc565）。
+- DD-02-15-1の要確認点: 提案XSDのaxis@xyzは既定値(1,0,0)を定める一方、joint.cppはaxis要素自体がない場合のみ(1,0,0)を代入する。axis要素ありxyzなしではjoint.hppの初期化によりゼロベクトルが残ると静的に判断される。xyz省略を既定値適用とするか、属性欠落エラーとするか未確定。明示的なゼロベクトルは既決定のエラー方針を維持する。
+- その他の要確認点: dynamicsの両属性省略、materialの参照不成立・属性欠落、提案XSDに存在するがcoreパーサーが解釈しないsensor等やcalibration@reference_positionの範囲、姿勢・制限の値由来表現等。順次整理する。
+
 ## 次工程
-- URDF 1.0〜1.2の要素・属性・必須条件・既定値を参照元とともに整理する。DD-02の統合設計に向け、確定済み基本方針を維持し、未確定事項は利用者確認のうえ決定する。
+- DD-02-15-1のaxis@xyz省略時の取扱いを利用者に確認する。初稿の要確認点を整理する。DD-02の統合設計に向け、確定済み基本方針を維持し、未確定事項は利用者確認のうえ決定する。
 - DD-02〜DD-06を依存関係に沿って詳細化する。資料20〜22へ確定事項・対応する具体的テスト仕様を反映する。
 - 設計・テスト仕様の確定後にテスト作成、実装へ進む。
 - 工程進捗、決定事項、検証結果に応じて本Worklogを更新する。

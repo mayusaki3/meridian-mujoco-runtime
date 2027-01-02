@@ -435,8 +435,18 @@ limit要素が存在する場合の属性規則:
 - parseMaterialでColor::initの戻り値が直接判定されず、model.cppではGlobal Material解析の戻り値も直接判定されない。これらはC03に従い、文書全体の実行成否と区別して検証する。不正な定義を正常または単なる参照として扱うことを前提としない。
 - calibration@reference_positionは提案XSDとheaderに存在するがparseJointCalibrationで読み込まない。sensorも提案XSDに存在するがcoreパーサーで構造化しない。ROS Wikiのlink/joint仕様ページは今回アクセス拒否となり正式仕様との照合が未完了であるため、上記の仕様条件・構造化対象の最終判定は暫定。実動作比較・実装・テスト実行は未実施。
 
+### DD-02-15 全体整合性再確認（2027-01-02）
+
+- urdfdom rollingのREADME・model.cpp・link.cpp・joint.cpp・pose.cpp・提案XSDおよびurdfdom_headersのpose.hppを再取得し、DD-02-12・14・15で記録したblobと全件一致を確認した。ROS Wiki本体へのアクセス拒否に対し、OSU Open Source LabのROS Wikiミラーでlink・joint・model・urdf概要の本文を確認した。ミラーは本体の最新revisionと一致することまでは確認していない。
+- 参照: https://mirrors.osuosl.org/pub/ros/ros_wiki_mirror/urdf(2f)XML(2f)link.html 、 https://rsync.osuosl.org/pub/ros/ros_wiki_mirror/urdf(2f)XML(2f)joint.html 、 https://mirrors.osuosl.org/pub/ros/ros_wiki_mirror/urdf(2f)XML(2f)model.html 、 https://mirrors.osuosl.org/pub/ros/ros_wiki_mirror/urdf.html 。
+- Material: 上記link記述は名前参照、任意color/texture、RGBAの4成分（各0〜1）、texture filenameを裏付ける。Global Materialに有効なcolorまたはtextureを要求する根拠は標準実装の意図された検証規則であり、C03に従う。DD-02-15-4の暫定整理と矛盾なし。明示された不正値を既定値に置換しないC01、参照不成立のC02を適用する。
+- 対応範囲: URDF概要はModelとSensorのXML仕様を区別し、model記述はLink・JointによるRobotモデルを対象とする。初版のrobot-modelではsensorを構造化対象に含めずSourceDocumentで保持する整理がDD-02-10・14と整合する。calibrationの文書化された属性はrising/fallingであり、reference_positionは提案XSD・headerでのみ確認され、パーサーで読み込まれない。C03に基づき初版では原文・共通XML構造で保持し、構造化対象とする根拠が得られた段階で再評価する整理とする。これらをURDF全体の非標準と断定しない。
+- 版別一覧: 1.0・1.1のlimit既定値および必須条件、1.2の拡張limit・decelerationの既定値由来および非負条件はREADMEとjoint.cppに整合。1.2の負のacceleration/deceleration/jerkはC01によりエラー。既決定のGeometry寸法・axis・dynamics・Material参照の差異は維持する。DD-02-13の1.0 Capsule解析失敗は、READMEの対応外機能一般の警告・無視記述と形状解析の実際の戻り値を区別する。
+- 多重度: visual/collisionは複数可、各geometryの形状は一種類、parent/childは必須。文書化・確定した一意性や排他条件に反する入力はC01に従う。提案XSDだけを根拠とする条件はC03に従って検証根拠を区別する。先頭要素のみを読み込む標準実装の挙動は、構造上の妥当性を保証しない。
+- 残る共通検討点: urdfdom_headersのRotation::normalizeは明示されたゼロQuaternionを恒等姿勢に置換する。非ゼロQuaternionも正規化する。C01の不正値自動修正禁止、DD-02-04-3の値由来情報、既決定のaxis正規化規則と整合する正規化共通ルールが必要。数学的に有効な非正規化値と、意味を定義できない値の分類を先に検討する。数値閾値・演算誤差はDD-03で扱う。今回の調査は静的照合であり、実動作比較・実装・テスト実行は未実施。
+
 ## 次工程
-- C01〜C03の共通ルールを残る個別項目に適用する。正式仕様の確認ができていない項目を確定済みとせず、参照根拠および対応範囲を整理してからDD-02統合設計へ進む。共通ルールから一意に導出できる項目は個別承認を不要とする。
+- DD-02-15の残る共通検討点である、明示入力の正規化と不正値の区別を整理する。共通ルール確定後、版別一覧、対応範囲および値由来表現を統合設計に取り込む。既決定のルールから一意に導出できる項目は個別承認を不要とする。
 - DD-02〜DD-06を依存関係に沿って詳細化する。資料20〜22へ確定事項・対応する具体的テスト仕様を反映する。
 - 設計・テスト仕様の確定後にテスト作成、実装へ進む。
 - 工程進捗、決定事項、検証結果に応じて本Worklogを更新する。
